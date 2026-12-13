@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embermere — A Golden-Hour Fishing Day</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="title-screen" class="title-screen">
+    <p class="eyebrow">A complete fishing game in your browser</p>
+    <h1>Embermere</h1>
+    <p class="subtitle">Read the shadows. Time the hook. Fight the fish on a living line, then sell the day at the dockside shop.</p>
+    <p id="counts-line" class="counts-line"></p>
+    <div class="title-buttons">
+      <button id="play-btn" class="btn primary big">Start fishing</button>
+      <button id="help-btn" class="btn big">How to play</button>
+      <button id="new-btn" class="btn big">New game</button>
+    </div>
+    <p class="title-note">Mouse or touch to cast and reel. A/D aim, W/S depth, Space casts and hooks. Your journal, coins and gear save on this device.</p>
+  </section>
+
+  <section id="game-shell" class="hidden">
+    <header class="hud" aria-label="Day status">
+      <div class="hud-group">
+        <div class="hud-stat"><span id="hud-day">Day 1</span><label id="hud-phase">Dawn</label></div>
+        <div class="hud-stat"><span id="hud-weather">Clear</span><label>weather</label></div>
+        <div class="hud-stat"><span id="hud-spot">Reedshore Dock</span><label>spot</label></div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-stat"><span id="hud-coins">30</span><label>coins</label></div>
+        <div class="hud-stat"><span id="hud-creel">0 fish · 0 coins</span><label>creel</label></div>
+        <div class="hud-stat"><span id="hud-caught">0</span><label>caught today</label></div>
+        <div class="hud-stat"><span id="hud-sold">0</span><label>sold today</label></div>
+      </div>
+      <div class="hud-group hud-actions">
+        <button id="log-btn" class="btn">Log (L)</button>
+        <button id="shop-btn" class="btn">Shop (B)</button>
+        <button id="pause-btn" class="btn">Pause</button>
+        <button id="mute-btn" class="btn">Sound: on</button>
+      </div>
+    </header>
+    <div class="clock-row">
+      <div class="clock-track"><div id="clock-fill"></div></div>
+      <span id="hud-quest" class="quest-line">Quest</span>
+    </div>
+
+    <div class="stage">
+      <canvas id="lake" width="1280" height="720" aria-label="Embermere lake. Move to aim, hold to cast, click on the bite to hook, hold to reel."></canvas>
+      <div id="prompt" class="prompt" role="status"></div>
+      <div id="toast" class="toast" role="status"></div>
+
+      <div id="fight-panel" class="fight-panel hidden">
+        <div class="fight-head">
+          <strong id="fight-name">Fish</strong>
+          <span id="fight-distance">40 m to the dock</span>
+        </div>
+        <div class="tension-track" aria-label="Line tension. Green is the safe zone, red snaps the line.">
+          <div id="tension-fill"></div>
+          <span class="tension-label left">slack</span>
+          <span class="tension-label mid">safe zone</span>
+          <span class="tension-label right">snap</span>
+        </div>
+        <p id="slack-warning" class="slack-warning hidden">Slack line — reel gently or it slips away!</p>
+      </div>
+
+      <aside id="catch-card" class="catch-card hidden" aria-label="Catch result"></aside>
+
+      <section id="help-panel" class="panel hidden" aria-label="How to play">
+        <button class="btn panel-close" data-close>Close</button>
+        <h2>How to play Embermere</h2>
+        <p><strong>Read the water first.</strong> Fish shadows swim under the surface. Bigger shadows mean heavier fish. Land your bobber near a shadow, at its depth, and that fish is likely to bite.</p>
+        <ol>
+          <li><strong>Aim</strong> with the mouse, touch, or A/D. Set depth with W/S or the depth buttons: Shallow, Mid, Deep.</li>
+          <li><strong>Hold</strong> mouse, touch or Space to charge the cast. <strong>Release</strong> to throw. Power and rod decide how far you reach.</li>
+          <li><strong>Wait.</strong> Small dips are nibbles. When the bobber plunges and HOOK flashes, click or press Space at once. Too early scares the fish; too late loses it.</li>
+          <li><strong>Fight.</strong> Hold to reel. Keep tension in the green safe zone. When the fish surges, ease off or the line snaps. Let the line go slack too long and the fish escapes.</li>
+          <li><strong>Sell and upgrade.</strong> Catches fill your creel. Sell them in the shop, buy gear and bait, finish the daily quest, and chase the journal.</li>
+        </ol>
+        <p><strong>What is in the lake:</strong> 24 species (7 Common, 6 Uncommon, 5 Rare, 3 Epic, 3 Legendary), 4 spots, 5 baits, 10 upgrades, 3 weathers (Clear, Rain, Wind), 4 times of day (Dawn, Day, Dusk, Night), and 6 daily quest types. A day lasts 6 minutes.</p>
+        <p><strong>Legendary hints:</strong> the Gilded Moonfish rises at night to Glow Grubs. The Stormfather Sturgeon wakes in Deepmere rain, deep down. Old Ember waits at Lantern Falls at dusk for an Ember Fly.</p>
+        <p><strong>Keys:</strong> A/D or arrows aim, W/S depth, Space cast/hook/reel, 1-4 spots, L log, B shop, H help, M mute, Esc pause. Progress saves automatically on this device.</p>
+      </section>
+
+      <section id="log-panel" class="panel wide hidden" aria-label="Catch log">
+        <button class="btn panel-close" data-close>Close</button>
+        <h2>Catch log</h2>
+        <div id="log-body"></div>
+      </section>
+
+      <section id="shop-panel" class="panel wide hidden" aria-label="Dockside shop">
+        <button class="btn panel-close" data-close>Close</button>
+        <h2>Dockside shop</h2>
+        <div id="shop-body"></div>
+      </section>
+
+      <section id="pause-panel" class="panel hidden" aria-label="Paused">
+        <h2>Paused</h2>
+        <p>The lake waits. Your day clock is stopped while this panel is open.</p>
+        <div class="row-buttons">
+          <button id="resume-btn" class="btn primary">Keep fishing</button>
+          <button id="endday-btn" class="btn">End day now</button>
+        </div>
+      </section>
+
+      <section id="summary-panel" class="panel hidden" aria-label="Day summary">
+        <h2 id="summary-title">Day summary</h2>
+        <div id="summary-body"></div>
+        <div class="row-buttons">
+          <button id="summary-shop-btn" class="btn">Sell and shop</button>
+          <button id="nextday-btn" class="btn primary">Start next day</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="controls-bar">
+      <div class="control-group">
+        <span class="control-label">Spot</span>
+        <div id="spot-bar" class="chip-row"></div>
+      </div>
+      <div class="control-group">
+        <span class="control-label">Bait</span>
+        <div id="bait-bar" class="chip-row"></div>
+      </div>
+      <div class="control-group">
+        <span class="control-label">Depth: <span id="hud-depth">Mid</span></span>
+        <div class="chip-row">
+          <button class="chip" data-depth="0">Shallow</button>
+          <button class="chip active" data-depth="1">Mid</button>
+          <button class="chip" data-depth="2">Deep</button>
+        </div>
+      </div>
+    </footer>
+  </section>
+</main>
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
